@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SoulmateScan Free — Полное сканирование вашей пары</title>
+  <meta name="description" content="Бесплатное онлайн-сканирование совместимости пары с разных устройств. 17 открытых блоков отчёта сразу и без оплат." />
+  <meta name="theme-color" content="#0B0B14" />
+
+  <!-- Шрифты -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Unbounded', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            bg: '#0B0B14',
+            card: '#131323',
+            neonPink: '#FF2E88',
+            neonPurple: '#8B5CF6',
+            neonGreen: '#22F08B',
+            neonRed: '#FF3B5C',
+            neonAmber: '#FFB020',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Библиотеки для P2P-комнат, графиков, сжатия ссылок, QR и экспорта -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="bg-[#0B0B14] text-white font-sans antialiased min-h-screen overflow-x-hidden selection:bg-pink-500/40 selection:text-white">
+
+  <!-- Фоновые неоновые свечения -->
+  <div class="ambient-bg pointer-events-none fixed inset-0 overflow-hidden -z-10" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+    <div class="ambient-grid"></div>
+  </div>
+
+  <!-- Верхняя навигация -->
+  <header id="top-nav" class="sticky top-0 z-40 backdrop-blur-xl bg-[#0B0B14]/75 border-b border-white/10 no-print">
+    <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <button id="btn-logo-home" class="flex items-center gap-2.5 group text-left">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FF2E88] to-[#8B5CF6] flex items-center justify-center shadow-lg shadow-pink-500/25 group-hover:scale-105 transition">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="font-display font-extrabold text-sm sm:text-base tracking-tight leading-none">
+            SOULMATE<span class="text-gradient">SCAN</span>
+          </div>
+          <div class="text-[10px] uppercase tracking-widest text-emerald-400 font-semibold mt-0.5">
+            100% FREE • FULL REPORT
+          </div>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-2">
+        <button id="btn-ai-settings" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium transition">
+          <span id="ai-status-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+          <span class="hidden sm:inline">Gemini AI</span>
+          <span class="sm:hidden">AI</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-6 sm:py-10 pb-20">
+
+    <!-- ========================================================= -->
+    <!-- ЭКРАН 1: ГЛАВНАЯ СТРАНИЦА (ВЫБОР РЕЖИМА)                  -->
+    <!-- ========================================================= -->
+    <section id="view-home" class="view-section space-y-8 animate-fade-up">
+      <!-- Hero -->
+      <div class="text-center max-w-3xl mx-auto space-y-5 pt-2 sm:pt-6">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-pink-500/15 via-purple-500/15 to-emerald-500/15 border border-pink-500/30 text-xs font-semibold text-pink-200">
+          <span class="w-2 h-2 rounded-full bg-[#22F08B] animate-pulse"></span>
+          Все 17 блоков открыты сразу • Без пейволлов и скрытых оплат
+        </div>
+
+        <h1 class="font-display font-black text-3xl sm:text-5xl md:text-[52px] leading-[1.08] tracking-tight">
+          СКАНИРОВАНИЕ <br />
+          <span class="text-gradient">ВАШЕЙ ПАРЫ</span>
+        </h1>
+
+        <p class="text-slate-300 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+          Проходите тест вдвоём онлайн с разных телефонов, по ссылке или на одном устройстве.
+          Узнайте совместимость, архетип, редфлаги, кто душнила, риск измены и прогноз отношений — <strong class="text-white">полный отчёт мгновенно и бесплатно</strong>.
+        </p>
+      </div>
+
+      <!-- 3 режима прохождения -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+
+        <!-- Режим 1: Онлайн-комната (WebRTC) -->
+        <div class="glass-card-bright p-6 flex flex-col justify-between relative overflow-hidden group">
+          <div class="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-[#FF2E88]/20 border border-[#FF2E88]/40 text-[10px] font-bold uppercase tracking-wider text-pink-300">
+            Хит • Онлайн
+          </div>
+          <div class="space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#FF2E88] to-[#8B5CF6] flex items-center justify-center text-2xl shadow-lg shadow-pink-500/20">
+              ⚡
+            </div>
+            <h2 class="font-display font-bold text-lg leading-snug">Вдвоём онлайн в реальном времени</h2>
+            <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+              Создай комнату и отправь партнёру код, ссылку или QR. Вы проходите тест одновременно с разных устройств и видите прогресс друг друга.
+            </p>
+          </div>
+          <div class="mt-6 space-y-2.5">
+            <button id="btn-create-room" class="btn-primary w-full py-3 rounded-xl font-display font-bold text-xs uppercase tracking-wider">
+              Создать комнату
+            </button>
+            <button id="btn-open-join" class="btn-secondary w-full py-2.5 rounded-xl font-semibold text-xs">
+              Войти по коду комнаты
+            </button>
+          </div>
+        </div>
+
+        <!-- Режим 2: Асинхронно по ссылке -->
+        <div class="glass-card p-6 flex flex-col justify-between hover:border-purple-500/40 transition">
+          <div class="space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-500/30 to-indigo-500/30 border border-purple-400/30 flex items-center justify-center text-2xl">
+              🔗
+            </div>
+            <h2 class="font-display font-bold text-lg leading-snug">По ссылке в разное время</h2>
+            <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+              Пройди свою часть сейчас — сайт зашифрует твои ответы в ссылку. Партнёр откроет её позже со своего телефона и сразу увидит общий отчёт.
+            </p>
+          </div>
+          <div class="mt-6">
+            <button id="btn-start-async" class="btn-secondary w-full py-3 rounded-xl font-display font-bold text-xs uppercase tracking-wider hover:bg-purple-500/20 hover:border-purple-400/50">
+              Пройти и создать ссылку
+            </button>
+          </div>
+        </div>
+
+        <!-- Режим 3: На одном устройстве -->
+        <div class="glass-card p-6 flex flex-col justify-between hover:border-emerald-500/40 transition">
+          <div class="space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500/25 to-teal-500/25 border border-emerald-400/30 flex items-center justify-center text-2xl">
+              📱
+            </div>
+            <h2 class="font-display font-bold text-lg leading-snug">На одном устройстве</h2>
+            <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+              Вы рядом? Сначала отвечает первый партнёр, затем экран скрывает ответы, и телефон передаётся второму. Идеально для вечера вдвоём.
+            </p>
+          </div>
+          <div class="mt-6">
+            <button id="btn-start-local" class="btn-secondary w-full py-3 rounded-xl font-display font-bold text-xs uppercase tracking-wider hover:bg-emerald-500/15 hover:border-emerald-400/40">
+              Начать на этом экране
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Быстрый вход по коду (скрыт по умолчанию) -->
+      <div id="quick-join-panel" class="hidden glass-card p-5 max-w-md mx-auto border-pink-500/40 animate-fade-up">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-display font-bold text-sm">Вход в комнату партнёра</h3>
+          <button id="btn-close-join" class="text-slate-400 hover:text-white text-xs">Закрыть ✕</button>
+        </div>
+        <div class="flex gap-2">
+          <input id="quick-join-code" type="text" maxlength="6" placeholder="Код (напр. A7K9M2)"
+            class="flex-1 bg-[#0B0B14] border border-white/15 rounded-xl px-4 py-3 text-sm font-display font-bold uppercase tracking-widest text-center focus:outline-none focus:border-pink-500" />
+          <button id="btn-quick-join-go" class="btn-primary px-5 rounded-xl font-display font-bold text-xs uppercase">
+            Войти
+          </button>
+        </div>
+      </div>
+
+      <!-- Кнопка предпросмотра демо-отчёта -->
+      <div class="text-center">
+        <button id="btn-demo-report" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs sm:text-sm text-slate-300 hover:text-white transition">
+          <span>👀</span>
+          <span>Посмотреть пример полного отчёта из 17 блоков (Демо)</span>
+        </button>
+      </div>
+
+      <!-- Что внутри полного отчёта -->
+      <div class="glass-card p-6 sm:p-8 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h3 class="font-display font-bold text-base sm:text-lg">Что вы получите в отчёте (100% открыто сразу):</h3>
+          <span class="text-xs font-semibold text-emerald-400">48 вопросов • 9 метрик • 17 разделов</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 text-xs">
+          <div class="feature-chip">🎯 Индекс совместимости и архетип</div>
+          <div class="feature-chip">🧬 Анатомия пары (9 шкал + радар)</div>
+          <div class="feature-chip">⚠️ Кто из вас абьюзер?</div>
+          <div class="feature-chip">⚔️ Баттл: кто душнила и драма-квин</div>
+          <div class="feature-chip">🚩 Флагометр: Грин vs Ред флаги</div>
+          <div class="feature-chip">💔 Главная причина расставания</div>
+          <div class="feature-chip">⏳ Сколько проживут отношения</div>
+          <div class="feature-chip">🔥 Риск измены и секс-ритм</div>
+          <div class="feature-chip">👀 Что о вас говорят за спиной</div>
+          <div class="feature-chip">😤 Что бесит партнёра в тебе</div>
+          <div class="feature-chip">❤️ За что он/она тебя любит</div>
+          <div class="feature-chip">🎟️ 5 свиданий-лекарств + 7 испытаний</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- ЭКРАН 2: НАСТРОЙКА ПРОФИЛЯ ПЕРЕД СТАРТОМ                  -->
+    <!-- ========================================================= -->
+    <section id="view-setup" class="view-section hidden max-w-lg mx-auto animate-fade-up">
+      <div class="glass-card-bright p-6 sm:p-8 space-y-6">
+        <div class="space-y-1.5">
+          <button id="btn-setup-back" class="text-xs text-slate-400 hover:text-white inline-flex items-center gap-1 mb-2">
+            ← Назад
+          </button>
+          <div id="setup-badge" class="inline-block px-2.5 py-1 rounded-full bg-pink-500/15 border border-pink-500/30 text-[11px] font-semibold text-pink-300">
+            Шаг 1
+          </div>
+          <h2 id="setup-title" class="font-display font-extrabold text-2xl">Представься</h2>
+          <p id="setup-subtitle" class="text-sm text-slate-400">Имя и пол нужны для правильных склонений, баттла «ОН vs ОНА» и персонального отчёта.</p>
+        </div>
+
+        <!-- Инфо о пригласившем (показывается, если зашли по ссылке партнёра) -->
+        <div id="setup-inviter-banner" class="hidden p-4 rounded-2xl bg-purple-500/15 border border-purple-400/30 text-sm text-purple-100">
+          Партнёр <strong id="setup-inviter-name" class="text-white">...</strong> уже ждёт тебя! Введи свои данные и пройди тест, чтобы открыть общий отчёт.
+        </div>
+
+        <!-- Поле кода комнаты (если вход по коду) -->
+        <div id="setup-room-code-wrap" class="hidden space-y-2">
+          <label for="setup-room-code" class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+            Код комнаты партнёра
+          </label>
+          <input id="setup-room-code" type="text" maxlength="6" placeholder="Например: K9M4X2"
+            class="w-full bg-[#0B0B14] border border-white/15 rounded-xl px-4 py-3.5 font-display font-bold uppercase tracking-[0.2em] text-center text-lg focus:outline-none focus:border-pink-500" />
+        </div>
+
+        <!-- Имя -->
+        <div class="space-y-2">
+          <label for="setup-name" class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+            Твоё имя
+          </label>
+          <input id="setup-name" type="text" maxlength="24" placeholder="Например: Саша"
+            class="w-full bg-[#0B0B14] border border-white/15 rounded-xl px-4 py-3.5 text-base font-medium focus:outline-none focus:border-pink-500 transition" />
+        </div>
+
+        <!-- Пол -->
+        <div class="space-y-2">
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+            Твой пол (для формулировок отчёта)
+          </label>
+          <div id="setup-gender-group" class="grid grid-cols-2 gap-3">
+            <button type="button" data-gender="M" class="gender-btn p-4 rounded-2xl border border-white/15 bg-white/5 hover:bg-white/10 transition flex flex-col items-center gap-1.5">
+              <span class="text-2xl">👨</span>
+              <span class="font-display font-bold text-sm">Он (Парень)</span>
+            </button>
+            <button type="button" data-gender="F" class="gender-btn p-4 rounded-2xl border border-white/15 bg-white/5 hover:bg-white/10 transition flex flex-col items-center gap-1.5">
+              <span class="text-2xl">👩</span>
+              <span class="font-display font-bold text-sm">Она (Девушка)</span>
+            </button>
+          </div>
+        </div>
+
+        <button id="btn-setup-continue" class="btn-primary w-full py-4 rounded-2xl font-display font-bold text-sm uppercase tracking-wider">
+          Продолжить →
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- ЭКРАН 3: ОНЛАЙН-ЛОББИ КОМНАТЫ (WebRTC PeerJS)             -->
+    <!-- ========================================================= -->
+    <section id="view-lobby" class="view-section hidden max-w-2xl mx-auto animate-fade-up">
+      <div class="glass-card-bright p-6 sm:p-8 space-y-6">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-semibold mb-2">
+              <span id="lobby-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+              <span id="lobby-status-text">Поднимаем комнату...</span>
+            </div>
+            <h2 class="font-display font-extrabold text-xl sm:text-2xl">Онлайн-комната пары</h2>
+          </div>
+          <button id="btn-lobby-leave" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-red-500/20 border border-white/10 text-xs text-slate-300 hover:text-red-300 transition">
+            Выйти
+          </button>
+        </div>
+
+        <!-- Карточки участников -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="p-4 rounded-2xl bg-white/5 border border-emerald-500/35 flex items-center gap-3">
+            <div id="lobby-p1-avatar" class="w-11 h-11 rounded-xl bg-gradient-to-br from-pink-500 to-purple-600 flex items-center justify-center text-xl shrink-0">👨</div>
+            <div class="min-w-0">
+              <div id="lobby-p1-name" class="font-display font-bold text-sm truncate">Вы</div>
+              <div class="text-[11px] text-emerald-400 font-semibold">● В комнате</div>
+            </div>
+          </div>
+
+          <div id="lobby-p2-card" class="p-4 rounded-2xl bg-white/5 border border-dashed border-white/20 flex items-center gap-3">
+            <div id="lobby-p2-avatar" class="w-11 h-11 rounded-xl bg-white/10 flex items-center justify-center text-xl shrink-0">⏳</div>
+            <div class="min-w-0">
+              <div id="lobby-p2-name" class="font-display font-bold text-sm truncate text-slate-400">Ожидаем...</div>
+              <div id="lobby-p2-state" class="text-[11px] text-slate-400">Отправь код партнёру</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Блок приглашения (код + ссылка + QR) -->
+        <div id="lobby-invite-block" class="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-5 items-center p-5 rounded-2xl bg-[#0B0B14]/80 border border-white/10">
+          <div class="space-y-4">
+            <div>
+              <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold mb-1">Код комнаты</div>
+              <div class="flex items-center gap-2">
+                <div id="lobby-room-code" class="font-display font-black text-3xl tracking-[0.22em] text-gradient">------</div>
+                <button id="btn-copy-code" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold transition">
+                  Копировать
+                </button>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Прямая ссылка для партнёра</div>
+              <div class="flex gap-2">
+                <input id="lobby-invite-link" type="text" readonly
+                  class="flex-1 bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-300 truncate focus:outline-none" />
+                <button id="btn-copy-link" class="px-3.5 py-2 rounded-xl bg-pink-500/20 hover:bg-pink-500/35 border border-pink-500/40 text-xs font-semibold text-pink-200 transition shrink-0">
+                  Ссылка
+                </button>
+                <button id="btn-share-link" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold transition shrink-0" title="Поделиться">
+                  📤
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-col items-center gap-1.5">
+            <div id="lobby-qr-code" class="p-2.5 bg-white rounded-2xl shadow-xl"></div>
+            <span class="text-[10px] text-slate-400">Сканируй с телефона</span>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <button id="btn-lobby-start" disabled class="btn-primary w-full py-4 rounded-2xl font-display font-bold text-sm uppercase tracking-wider disabled:opacity-40 disabled:cursor-not-allowed">
+            Начать тест (ждём партнёра...)
+          </button>
+          <p class="text-[11px] text-center text-slate-400">
+            Ответы полностью приватны: никто не увидит выборы друг друга до завершения теста.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- ЭКРАН 4: ПРОХОЖДЕНИЕ ТЕСТА (48 ВОПРОСОВ)                  -->
+    <!-- ========================================================= -->
+    <section id="view-quiz" class="view-section hidden max-w-2xl mx-auto space-y-4 animate-fade-up">
+      <!-- Верхняя панель теста -->
+      <div class="glass-card p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2">
+            <span id="quiz-player-badge" class="px-2.5 py-1 rounded-full bg-pink-500/20 border border-pink-500/30 font-bold text-pink-200">
+              Саша
+            </span>
+            <span id="quiz-stage-badge" class="text-slate-400 font-medium truncate max-w-[180px] sm:max-w-none">
+              Этап 1: Доверие и границы
+            </span>
+          </div>
+          <div id="quiz-counter" class="font-display font-bold text-white shrink-0">1 / 48</div>
+        </div>
+
+        <!-- Главный прогресс-бар -->
+        <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+          <div id="quiz-progress-bar" class="h-full rounded-full bg-gradient-to-r from-[#FF2E88] via-[#8B5CF6] to-[#22F08B] transition-all duration-300" style="width: 2%;"></div>
+        </div>
+
+        <!-- Живой HUD прогресса партнёра (только в онлайн-комнате) -->
+        <div id="quiz-partner-hud" class="hidden pt-2 border-t border-white/10 flex items-center justify-between gap-3 text-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2 h-2 rounded-full bg-[#22F08B] animate-pulse shrink-0"></span>
+            <span id="hud-partner-name" class="font-semibold text-slate-200 truncate">Партнёр</span>
+            <span id="hud-partner-status" class="text-slate-400 truncate">отвечает на вопрос 1/48</span>
+          </div>
+          <div class="w-24 h-1.5 rounded-full bg-white/10 overflow-hidden shrink-0">
+            <div id="hud-partner-bar" class="h-full rounded-full bg-[#22F08B] transition-all duration-300" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Карточка вопроса -->
+      <div id="quiz-card" class="glass-card-bright p-6 sm:p-8 space-y-6 min-h-[340px] flex flex-col justify-between">
+        <div class="space-y-3">
+          <h2 id="quiz-question-text" class="font-display font-bold text-lg sm:text-2xl leading-snug">
+            Загрузка вопроса...
+          </h2>
+          <p id="quiz-question-hint" class="hidden text-xs sm:text-sm text-slate-400"></p>
+        </div>
+
+        <!-- Варианты ответа -->
+        <div id="quiz-options-container" class="space-y-2.5"></div>
+
+        <!-- Навигация вопроса -->
+        <div class="flex items-center justify-between pt-3 border-t border-white/10">
+          <button id="btn-quiz-prev" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-300 transition disabled:opacity-30">
+            ← Назад
+          </button>
+          <button id="btn-quiz-next" class="hidden btn-primary px-6 py-2.5 rounded-xl font-display font-bold text-xs uppercase tracking-wider">
+            Далее →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- ЭКРАН 5: ПЕРЕХОД / ОЖИДАНИЕ / ПЕРЕДАЧА ТЕЛЕФОНА / ССЫЛКА  -->
+    <!-- ========================================================= -->
+    <section id="view-transition" class="view-section hidden max-w-lg mx-auto animate-fade-up">
+
+      <!-- 5А: Ожидание партнёра в онлайне -->
+      <div id="panel-waiting-online" class="hidden glass-card-bright p-7 sm:p-8 text-center space-y-6">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-pink-500/20 to-purple-500/20 border border-pink-500/40 flex items-center justify-center text-3xl animate-bounce">
+          💫
+        </div>
+        <div class="space-y-2">
+          <h2 class="font-display font-extrabold text-2xl">Твои ответы готовы!</h2>
+          <p class="text-sm text-slate-300">
+            Ждём, пока <strong id="wait-partner-name" class="text-white">партнёр</strong> закончит тест. Как только последний ответ будет выбран — полный отчёт откроется на обоих устройствах автоматически.
+          </p>
+        </div>
+        <div class="p-4 rounded-2xl bg-[#0B0B14]/70 border border-white/10 space-y-2">
+          <div class="flex justify-between text-xs">
+            <span class="text-slate-400">Прогресс партнёра</span>
+            <span id="wait-partner-progress-text" class="font-display font-bold text-[#22F08B]">0 / 48</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-white/10 overflow-hidden">
+            <div id="wait-partner-bar" class="h-full rounded-full bg-gradient-to-r from-[#8B5CF6] to-[#22F08B] transition-all duration-300" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5Б: Передача устройства (Локальный режим) -->
+      <div id="panel-handoff-local" class="hidden glass-card-bright p-7 sm:p-8 space-y-6">
+        <div class="text-center space-y-2">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-400/35 flex items-center justify-center text-3xl">
+            🤝
+          </div>
+          <h2 class="font-display font-extrabold text-2xl">Передай телефон партнёру!</h2>
+          <p class="text-sm text-slate-300">
+            Ответы <strong id="handoff-p1-name" class="text-white">Партнёра 1</strong> надёжно скрыты. Теперь очередь второго участника.
+          </p>
+        </div>
+
+        <div class="space-y-4">
+          <div class="space-y-1.5">
+            <label for="handoff-p2-name" class="block text-xs font-semibold uppercase tracking-wider text-slate-300">Имя второго партнёра</label>
+            <input id="handoff-p2-name" type="text" maxlength="24" placeholder="Например: Катя"
+              class="w-full bg-[#0B0B14] border border-white/15 rounded-xl px-4 py-3.5 text-base font-medium focus:outline-none focus:border-pink-500" />
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300">Пол</label>
+            <div id="handoff-gender-group" class="grid grid-cols-2 gap-3">
+              <button type="button" data-gender="M" class="gender-btn p-3.5 rounded-2xl border border-white/15 bg-white/5 hover:bg-white/10 transition flex flex-col items-center gap-1">
+                <span class="text-xl">👨</span>
+                <span class="font-display font-bold text-xs">Он</span>
+              </button>
+              <button type="button" data-gender="F" class="gender-btn p-3.5 rounded-2xl border border-white/15 bg-white/5 hover:bg-white/10 transition flex flex-col items-center gap-1">
+                <span class="text-xl">👩</span>
+                <span class="font-display font-bold text-xs">Она</span>
+              </button>
+            </div>
+          </div>
+
+          <button id="btn-handoff-start" class="btn-primary w-full py-4 rounded-2xl font-display font-bold text-sm uppercase tracking-wider">
+            Начать часть партнёра →
+          </button>
+        </div>
+      </div>
+
+      <!-- 5В: Асинхронная ссылка для партнёра -->
+      <div id="panel-async-share" class="hidden glass-card-bright p-7 sm:p-8 space-y-6">
+        <div class="text-center space-y-2">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-purple-500/20 border border-purple-400/40 flex items-center justify-center text-3xl">
+            🔗
+          </div>
+          <h2 class="font-display font-extrabold text-2xl">Ссылка для партнёра готова!</h2>
+          <p class="text-sm text-slate-300">
+            Твои ответы зашифрованы внутри этой ссылки. Отправь её партнёру — как только он(а) пройдёт тест, сразу откроется ваш полный отчёт.
+          </p>
+        </div>
+
+        <div class="space-y-3">
+          <textarea id="async-share-link" rows="3" readonly
+            class="w-full bg-[#0B0B14] border border-white/15 rounded-xl p-3 text-xs text-slate-300 font-mono break-all focus:outline-none"></textarea>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="btn-copy-async-link" class="btn-primary py-3.5 rounded-xl font-display font-bold text-xs uppercase tracking-wider">
+              Копировать ссылку
+            </button>
+            <button id="btn-native-share-async" class="btn-secondary py-3.5 rounded-xl font-display font-bold text-xs uppercase tracking-wider">
+              Поделиться 📤
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col items-center gap-2 pt-2">
+          <div id="async-qr-code" class="p-3 bg-white rounded-2xl"></div>
+          <span class="text-xs text-slate-400">Или дай отсканировать этот QR-код</span>
+        </div>
+
+        <button id="btn-async-home" class="w-full py-2.5 text-xs text-slate-400 hover:text-white transition">
+          Вернуться на главную
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- ЭКРАН 6: АНИМАЦИЯ СПОРА 6 НЕЙРОСЕТЕЙ                      -->
+    <!-- ========================================================= -->
+    <section id="view-analyzing" class="view-section hidden max-w-xl mx-auto py-10 text-center space-y-8 animate-fade-up">
+      <div class="relative w-32 h-32 mx-auto flex items-center justify-center">
+        <div class="absolute inset-0 rounded-full border-4 border-pink-500/20"></div>
+        <div class="absolute inset-0 rounded-full border-4 border-transparent border-t-[#FF2E88] border-r-[#8B5CF6] animate-spin"></div>
+        <div class="w-20 h-20 rounded-full bg-gradient-to-br from-[#FF2E88]/30 to-[#8B5CF6]/30 backdrop-blur-md flex items-center justify-center text-4xl animate-pulse">
+          🧠
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="text-xs font-bold uppercase tracking-widest text-pink-400">Идёт глубокое сканирование</div>
+        <h2 class="font-display font-black text-2xl sm:text-3xl">6 нейросетей спорят о вашей паре...</h2>
+        <p id="analyzing-status-text" class="text-sm text-slate-300 min-h-[24px]">
+          Сопоставляем ваши ответы и ищем скрытые противоречия...
+        </p>
+      </div>
+
+      <div class="max-w-md mx-auto space-y-3">
+        <div class="w-full h-3 rounded-full bg-white/10 overflow-hidden p-0.5">
+          <div id="analyzing-bar" class="h-full rounded-full bg-gradient-to-r from-[#FF2E88] via-[#8B5CF6] to-[#22F08B] transition-all duration-300" style="width: 5%;"></div>
+        </div>
+        <div id="ai-nodes-grid" class="grid grid-cols-3 gap-2 pt-2">
+          <div class="ai-node-pill" data-node="0">🤖 Психометрия</div>
+          <div class="ai-node-pill" data-node="1">🚩 Флагометр</div>
+          <div class="ai-node-pill" data-node="2">🔥 Секс-ритм</div>
+          <div class="ai-node-pill" data-node="3">⚔️ Баттл-судья</div>
+          <div class="ai-node-pill" data-node="4">🔮 Прогноз</div>
+          <div class="ai-node-pill" data-node="5">🎬 Поп-культура</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- ЭКРАН 7: ПОЛНЫЙ ОТЧЁТ (ВСЕ 17 ОТКРЫТЫХ БЛОКОВ)            -->
+    <!-- ========================================================= -->
+    <section id="view-report" class="view-section hidden space-y-6">
+      <!-- Панель действий отчёта -->
+      <div class="no-print sticky top-[68px] z-30 glass-card px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-2xl">
+        <button id="btn-report-home" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold text-slate-300 transition">
+          ← Новый тест
+        </button>
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <button id="btn-enhance-ai" class="px-3 py-1.5 rounded-xl bg-purple-500/20 hover:bg-purple-500/35 border border-purple-400/40 text-xs font-semibold text-purple-200 transition">
+            ✨ Усилить Gemini AI
+          </button>
+          <button id="btn-export-stories" class="px-3 py-1.5 rounded-xl bg-pink-500/20 hover:bg-pink-500/35 border border-pink-400/40 text-xs font-semibold text-pink-200 transition">
+            📸 Stories PNG
+          </button>
+          <button id="btn-export-pdf" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/40 text-xs font-semibold text-emerald-200 transition">
+            📄 PDF
+          </button>
+          <button id="btn-share-report" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition">
+            🔗 Поделиться
+          </button>
+        </div>
+      </div>
+
+      <!-- Сюда report.js отрендерит все 17 открытых блоков -->
+      <div id="report-content" class="space-y-6"></div>
+    </section>
+
+  </main>
+
+  <!-- Скрытый контейнер для рендера карточки Stories 1080x1920 PNG -->
+  <div id="stories-export-stage" aria-hidden="true"></div>
+
+  <!-- ========================================================= -->
+  <!-- МОДАЛЬНОЕ ОКНО: НАСТРОЙКИ GEMINI AI (ОПЦИОНАЛЬНО)         -->
+  <!-- ========================================================= -->
+  <div id="modal-ai" class="modal-backdrop hidden">
+    <div class="glass-card-bright max-w-md w-full p-6 space-y-5 relative animate-fade-up">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display font-bold text-lg">Усиление через Gemini AI</h3>
+        <button id="btn-close-ai" class="w-8 h-8 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center text-sm">✕</button>
+      </div>
+
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Сайт <strong>полностью работает бесплатно и без ключа</strong> за счёт встроенного психометрического движка.
+        Но если хочешь, вставь свой бесплатный ключ из Google AI Studio — Gemini сделает сплетни, вердикты испытаний и финальное заключение ещё более живыми и персональными. Ключ хранится только в твоём браузере (<code class="text-pink-300">localStorage</code>).
+      </p>
+
+      <div class="space-y-3">
+        <label class="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10 cursor-pointer">
+          <span class="text-xs font-semibold">Использовать Gemini AI при генерации</span>
+          <input id="ai-enabled-toggle" type="checkbox" class="w-4 h-4 accent-pink-500" />
+        </label>
+
+        <div class="space-y-1.5">
+          <label for="ai-api-key" class="block text-xs font-semibold text-slate-300">Gemini API Key</label>
+          <input id="ai-api-key" type="password" placeholder="AIzaSy..."
+            class="w-full bg-[#0B0B14] border border-white/15 rounded-xl px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:border-pink-500" />
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="ai-model-select" class="block text-xs font-semibold text-slate-300">Модель</label>
+          <select id="ai-model-select" class="w-full bg-[#0B0B14] border border-white/15 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-pink-500">
+            <option value="gemini-2.5-flash">gemini-2.5-flash (Быстрая и бесплатная)</option>
+            <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+            <option value="gemini-2.5-pro">gemini-2.5-pro (Максимальная глубина)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex gap-2">
+        <button id="btn-save-ai" class="btn-primary flex-1 py-3 rounded-xl font-display font-bold text-xs uppercase">Сохранить</button>
+        <button id="btn-clear-ai" class="btn-secondary px-4 py-3 rounded-xl text-xs font-semibold text-red-300 hover:bg-red-500/15">Удалить ключ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- МОДАЛЬНОЕ ОКНО: ПОДЕЛИТЬСЯ ГОТОВЫМ ОТЧЁТОМ                -->
+  <!-- ========================================================= -->
+  <div id="modal-share-report" class="modal-backdrop hidden">
+    <div class="glass-card-bright max-w-md w-full p-6 space-y-5 relative animate-fade-up">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display font-bold text-lg">Ссылка на этот отчёт</h3>
+        <button id="btn-close-share-report" class="w-8 h-8 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center text-sm">✕</button>
+      </div>
+      <p class="text-xs text-slate-300">
+        Отправь эту ссылку партнёру или сохрани себе — при открытии мгновенно восстановится ваш полный отчёт со всеми 17 блоками.
+      </p>
+      <textarea id="share-report-url" rows="3" readonly
+        class="w-full bg-[#0B0B14] border border-white/15 rounded-xl p-3 text-xs text-slate-300 font-mono break-all focus:outline-none"></textarea>
+      <div class="flex justify-center">
+        <div id="share-report-qr" class="p-2.5 bg-white rounded-2xl"></div>
+      </div>
+      <button id="btn-copy-report-url" class="btn-primary w-full py-3.5 rounded-xl font-display font-bold text-xs uppercase tracking-wider">
+        Копировать ссылку на отчёт
+      </button>
+    </div>
+  </div>
+
+  <!-- Уведомления (Toasts) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none no-print"></div>
+
+  <!-- Скрипты приложения -->
+  <script src="questions.js"></script>
+  <script src="engine.js"></script>
+  <script src="report.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
